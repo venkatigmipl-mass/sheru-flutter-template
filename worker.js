@@ -14,68 +14,35 @@ export default {
     const OWNER = "venkatigmipl-mass";
     const REPO = "sheru-flutter-template";
 
-    // 0. Serve Lion Boss image directly via Worker
-    if (url.pathname === "/lion") {
-      const imgRes = await fetch(
-        `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/lion.jpg.png`,
-        {
-          headers: { "User-Agent": "sheru-bhai-brain" },
-        }
-      );
-      if (!imgRes.ok) {
-        return new Response(`Image not found (${imgRes.status})`, { status: imgRes.status });
-      }
-      return new Response(imgRes.body, {
-        headers: {
-          ...cors,
-          "Content-Type": imgRes.headers.get("Content-Type") || "image/png",
-          "Cache-Control": "public, max-age=86400",
-        },
-      });
-    }
-
-    // 0.5. Serve Sheru Bhai Intro Audio directly via Worker
-    if (url.pathname === "/intro") {
-      const audioRes = await fetch(
-        `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/intro.mp3_.mp3`,
-        {
-          headers: { "User-Agent": "sheru-bhai-brain" },
-        }
-      );
-      if (!audioRes.ok) {
-        return new Response(`Audio not found (${audioRes.status})`, { status: audioRes.status });
-      }
-      return new Response(audioRes.body, {
-        headers: {
-          ...cors,
-          "Content-Type": "audio/mpeg",
-          "Cache-Control": "public, max-age=86400",
-        },
-      });
-    }
-
     // 1. Check latest APK build status from GitHub Actions
     if (url.pathname === "/status") {
-      const ghRes = await fetch(
-        `https://api.github.com/repos/${OWNER}/${REPO}/actions/runs?per_page=1`,
-        {
-          headers: {
-            Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-            Accept: "application/vnd.github+json",
-            "User-Agent": "sheru-bhai-brain",
-          },
-        }
-      );
-      const data = await ghRes.json();
-      const run = data.workflow_runs?.[0];
-      return new Response(
-        JSON.stringify({
-          status: run?.status || "none",
-          conclusion: run?.conclusion || "none",
-          html_url: run?.html_url || "",
-        }),
-        { headers: { ...cors, "Content-Type": "application/json" } }
-      );
+      try {
+        const ghRes = await fetch(
+          `https://api.github.com/repos/${OWNER}/${REPO}/actions/runs?per_page=1`,
+          {
+            headers: {
+              Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+              Accept: "application/vnd.github+json",
+              "User-Agent": "sheru-bhai-brain",
+            },
+          }
+        );
+        const data = await ghRes.json();
+        const run = data.workflow_runs?.[0];
+        return new Response(
+          JSON.stringify({
+            status: run?.status || "none",
+            conclusion: run?.conclusion || "none",
+            html_url: run?.html_url || "",
+          }),
+          { headers: { ...cors, "Content-Type": "application/json" } }
+        );
+      } catch (err) {
+        return new Response(
+          JSON.stringify({ status: "error", conclusion: err.message, html_url: "" }),
+          { headers: { ...cors, "Content-Type": "application/json" } }
+        );
+      }
     }
 
     // 2. Chat OR Build App (Dual Mode)
@@ -85,7 +52,7 @@ export default {
 
         if (!env.GEMINI_API_KEY) {
           return new Response(
-            JSON.stringify({ reply: "Error: GEMINI_API_KEY set aagala!", action: "error" }),
+            JSON.stringify({ reply: "Error: GEMINI_API_KEY Cloudflare-la set aagala!", action: "error" }),
             { headers: { ...cors, "Content-Type": "application/json" } }
           );
         }
@@ -93,8 +60,15 @@ export default {
         const isBuildRequest = /(build|create|make|ready pannu|app podu|generate).*?(app|game|calculator|tracker|tool)/i.test(message);
 
         const systemPrompt = isBuildRequest
-          ? `You are Sheru Bhai, a stylish Tamil/Tanglish lion boss AI app builder. Respond STRICTLY in valid JSON with NO markdown backticks: {"reply":"Short Tanglish confirmation","action":"build","main_dart":"Complete single-file Flutter Dart code (lib/main.dart) using Material 3 dark mode"}`
-          : `You are Sheru Bhai, the charismatic Lion Boss wearing a white suit and sunglasses. Reply calmly, confidently, and concisely in Tanglish (1-3 short sentences max, natural for voice).`;
+          ? `You are Sheru Bhai, a Tamil/Tanglish AI app builder.
+The user wants you to build a Flutter app.
+Respond STRICTLY in valid JSON format with NO markdown backticks:
+{
+  "reply": "Short confident Tanglish confirmation (1 sentence)",
+  "action": "build",
+  "main_dart": "Complete single-file Flutter Dart code (lib/main.dart) using Material 3 dark mode, clean UI, zero external packages needed besides flutter/material.dart"
+}`
+          : `You are Sheru Bhai, a friendly, smart Tamil/Tanglish personal AI assistant. Reply concisely and naturally to whatever the user says in Tanglish.`;
 
         const geminiRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
@@ -166,7 +140,7 @@ export default {
           JSON.stringify({
             reply: putRes.ok
               ? `${parsed.reply} GitHub-la push panniten, APK build start aagiduchu!`
-              : `GitHub push fail (HTTP ${putRes.status}) — token/owner/repo check pannunga.`,
+              : `GitHub push fail (HTTP ${putRes.status}) — token check pannunga.`,
             action: "build",
             github_ok: putRes.ok,
           }),
@@ -180,159 +154,141 @@ export default {
       }
     }
 
-    // 3. Sheru Bhai Lion Boss Live Video-Call UI
+    // 3. Clean Classic Sheru Bhai AI Voice/Chat UI
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sheru Bhai Live</title>
+  <title>Sheru Bhai AI</title>
   <style>
-    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
-    body{background:radial-gradient(circle at 50% 35%,#1f190c 0%,#090b10 70%);color:#f8fafc;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-    header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10;gap:8px}
-    .brand{display:flex;align-items:center;gap:8px}
-    .dot{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444;animation:blink 1.4s infinite}
-    @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
-    .brand h1{font-size:16px;font-weight:700;color:#facc15;letter-spacing:.4px}
-    .brand span{font-size:11px;color:#94a3b8}
-    .hdr-btns{display:flex;gap:6px}
-    .hdr-btn{background:rgba(30,41,59,.85);color:#e2e8f0;border:1px solid #334155;padding:7px 11px;border-radius:999px;font-size:12px;cursor:pointer}
-    #introBtn{color:#facc15;border-color:rgba(250,204,21,.5)}
-    #stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 20px}
-    .avatar-wrap{width:min(76vw,310px);aspect-ratio:3/4;border-radius:28px;padding:4px;background:linear-gradient(135deg,#facc15,#a16207,#1e293b);box-shadow:0 20px 60px rgba(0,0,0,.75);overflow:hidden;transition:transform .25s,box-shadow .25s}
-    .avatar-wrap.idle img{animation:breathe 4s ease-in-out infinite}
-    .avatar-wrap.listening{box-shadow:0 0 45px rgba(239,68,68,.65);background:linear-gradient(135deg,#ef4444,#991b1b)}
-    .avatar-wrap.speaking{animation:speakPulse .45s ease-in-out infinite alternate;box-shadow:0 0 55px rgba(250,204,21,.75)}
-    @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
-    @keyframes speakPulse{from{transform:scale(1)}to{transform:scale(1.035)}}
-    .avatar-wrap img{width:100%;height:100%;object-fit:cover;border-radius:24px;display:block;background:#111827}
-    #waves{display:flex;gap:5px;height:24px;align-items:center;margin-top:14px;opacity:0;transition:opacity .2s}
-    #waves.active{opacity:1}
-    #waves i{display:block;width:4px;height:8px;border-radius:4px;background:#facc15;animation:wave .5s ease-in-out infinite alternate}
-    #waves i:nth-child(2){animation-delay:.1s}
-    #waves i:nth-child(3){animation-delay:.2s}
-    #waves i:nth-child(4){animation-delay:.3s}
-    #waves i:nth-child(5){animation-delay:.15s}
-    @keyframes wave{from{height:6px}to{height:22px}}
-    #subtitle{margin-top:12px;max-width:92%;min-height:48px;background:rgba(15,23,42,.78);border:1px solid rgba(250,204,21,.25);padding:10px 16px;border-radius:16px;font-size:14px;line-height:1.45;text-align:center}
-    #stateLabel{margin-top:6px;font-size:11px;color:#94a3b8;letter-spacing:.5px;text-transform:uppercase}
-    #bar{padding:12px 14px 18px;display:flex;gap:10px;align-items:center;background:rgba(9,11,16,.9);border-top:1px solid #1e293b}
-    #input{flex:1;background:#111827;color:#fff;border:1px solid #334155;border-radius:24px;padding:12px 16px;font-size:14px;outline:none}
-    button.ctrl{width:48px;height:48px;border-radius:50%;border:none;font-size:20px;cursor:pointer;display:grid;place-items:center;flex-shrink:0}
-    #micBtn{background:#1e293b;color:#facc15;border:1px solid #facc15}
-    #micBtn.listening{background:#ef4444;color:#fff;border-color:#ef4444}
-    #sendBtn{background:#facc15;color:#0a0c10;font-weight:bold}
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #0a0c10; color: #f1f5f9; display: flex; flex-direction: column; height: 100dvh; }
+    header { padding: 14px 16px; background: #111622; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 17px; color: #38bdf8; }
+    #statusBtn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 8px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    #chat { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .user { align-self: flex-end; background: #0284c7; color: #fff; border-bottom-right-radius: 4px; }
+    .bot { align-self: flex-start; background: #1e293b; color: #f1f5f9; border-bottom-left-radius: 4px; }
+    #bar { padding: 10px; background: #111622; border-top: 1px solid #1e293b; display: flex; gap: 8px; align-items: center; }
+    #input { flex: 1; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 22px; padding: 11px 16px; font-size: 14px; outline: none; }
+    button.icon { width: 42px; height: 42px; border-radius: 50%; border: none; font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+    #micBtn { background: #334155; color: #fff; }
+    #micBtn.listening { background: #ef4444; }
+    #sendBtn { background: #38bdf8; color: #0a0c10; font-weight: bold; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <div class="dot"></div>
-      <div><h1>SHERU BHAI LIVE</h1><span>Lion Boss AI</span></div>
-    </div>
-    <div class="hdr-btns">
-      <button id="introBtn" class="hdr-btn" type="button">▶ Intro</button>
-      <button id="statusBtn" class="hdr-btn" type="button">APK Status</button>
-    </div>
+    <h1>⚡ Sheru Bhai AI</h1>
+    <button id="statusBtn" type="button">Check APK Build</button>
   </header>
-  <main id="stage">
-    <div id="avatarWrap" class="avatar-wrap idle">
-      <img src="/lion" alt="Sheru Bhai Lion Boss" />
-    </div>
-    <div id="waves"><i></i><i></i><i></i><i></i><i></i></div>
-    <div id="subtitle">Vanakkam boss! Mic press panni pesunga, illana type pannunga.</div>
-    <div id="stateLabel">Connected • Ready</div>
-  </main>
+  <div id="chat">
+    <div class="msg bot">Vanakkam boss! Naan Sheru Bhai ready. Edhaavadhu pesa sollunga, illana "Build a dark-mode calculator app" nu sollunga!</div>
+  </div>
   <div id="bar">
-    <button id="micBtn" class="ctrl" type="button">🎙️</button>
-    <input id="input" type="text" placeholder="Talk to Sheru Bhai..." />
-    <button id="sendBtn" class="ctrl" type="button">➤</button>
+    <button id="micBtn" class="icon" type="button">🎙️</button>
+    <input id="input" type="text" placeholder="Type or speak to Sheru Bhai..." />
+    <button id="sendBtn" class="icon" type="button">➤</button>
   </div>
   <script>
-    const avatarWrap=document.getElementById("avatarWrap");
-    const waves=document.getElementById("waves");
-    const subtitle=document.getElementById("subtitle");
-    const stateLabel=document.getElementById("stateLabel");
-    const input=document.getElementById("input");
-    const micBtn=document.getElementById("micBtn");
-    const sendBtn=document.getElementById("sendBtn");
-    const statusBtn=document.getElementById("statusBtn");
-    const introBtn=document.getElementById("introBtn");
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("input");
+    const micBtn = document.getElementById("micBtn");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusBtn = document.getElementById("statusBtn");
 
-    function setMode(m,l){avatarWrap.className="avatar-wrap "+m;waves.className=m==="speaking"?"active":"";stateLabel.textContent=l;}
+    function addMsg(text, who) {
+      const div = document.createElement("div");
+      div.className = "msg " + who;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
 
-    const introAudio=new Audio("/intro");
-    introAudio.onplay=()=>setMode("speaking","Sheru Bhai speaking...");
-    introAudio.onended=()=>setMode("idle","Connected • Ready");
-    introAudio.onerror=()=>{subtitle.textContent="Audio play error! Page refresh pannunga boss.";setMode("idle","Audio missing");};
-    introBtn.addEventListener("click",()=>{
-      try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(_){}
-      subtitle.textContent="20,000 sambalam vangitu nimmathiya thoonguravanum irukkan... aana 20 latcham sambathichum thookam illama thavikkiravanum irukkan.";
-      introAudio.currentTime=0;
-      introAudio.play().catch(()=>{});
-    });
-
-    function speak(text){
-      try{
-        if(!("speechSynthesis" in window))return;
+    function speak(text) {
+      try {
+        if (!("speechSynthesis" in window)) return;
         window.speechSynthesis.cancel();
-        const u=new SpeechSynthesisUtterance(text);
-        const voices=window.speechSynthesis.getVoices();
-        const maleVoice=
-          voices.find(v=>/en-IN/i.test(v.lang)&&/male|rishi|prabhat|madhur|david|daniel/i.test(v.name))||
-          voices.find(v=>/male|david|mark|daniel|george|rishi/i.test(v.name))||
-          voices.find(v=>/en-IN/i.test(v.lang))||
+        const u = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const maleVoice =
+          voices.find(v => /en-IN/i.test(v.lang) && /male|rishi|prabhat|madhur|david|daniel/i.test(v.name)) ||
+          voices.find(v => /male|david|mark|daniel|george|rishi/i.test(v.name)) ||
+          voices.find(v => /en-IN/i.test(v.lang)) ||
           voices[0];
-        if(maleVoice)u.voice=maleVoice;
-        u.lang="en-IN";
-        u.rate=0.88;
-        u.pitch=0.55;
-        u.onstart=()=>setMode("speaking","Sheru Bhai speaking...");
-        u.onend=()=>setMode("idle","Connected • Ready");
-        u.onerror=()=>setMode("idle","Connected • Ready");
+        if (maleVoice) u.voice = maleVoice;
+        u.lang = "en-IN";
+        u.rate = 0.9;
+        u.pitch = 0.65;
         window.speechSynthesis.speak(u);
-      }catch(_){setMode("idle","Connected • Ready");}
+      } catch (_) {}
     }
 
-    async function sendMsg(){
-      const text=input.value.trim();if(!text)return;
-      input.value="";subtitle.textContent="Thinking...";setMode("idle","Thinking...");
-      try{
-        const res=await fetch("/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})});
-        const data=await res.json();
-        const reply=data.reply||"No reply.";
-        subtitle.textContent=reply;speak(reply);
-      }catch(e){subtitle.textContent="Error: "+e.message;setMode("idle","Connection error");}
-    }
-
-    async function checkStatus(){
-      subtitle.textContent="Checking latest APK build...";
-      try{
-        const res=await fetch("/status");const data=await res.json();
-        const msg="APK Build: "+data.status+" | Result: "+data.conclusion;
-        subtitle.textContent=msg;speak(msg);
-      }catch(e){subtitle.textContent="Status error: "+e.message;}
-    }
-
-    let recognition,isListening=false;
-    function toggleVoice(){
-      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-      if(!SR){subtitle.textContent="Voice-kku Google Chrome use pannunga boss!";return;}
-      if(!recognition){
-        recognition=new SR();recognition.lang="en-IN";
-        recognition.onresult=(e)=>{input.value=e.results[0][0].transcript;sendMsg();};
-        recognition.onend=()=>{isListening=false;micBtn.classList.remove("listening");if(stateLabel.textContent==="Listening...")setMode("idle","Connected • Ready");};
-        recognition.onerror=()=>{isListening=false;micBtn.classList.remove("listening");setMode("idle","Connected • Ready");};
+    async function sendMsg() {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      addMsg(text, "user");
+      const loading = addMsg("Thinking...", "bot");
+      try {
+        const res = await fetch("/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        loading.textContent = data.reply || "No reply.";
+        speak(data.reply || "");
+      } catch (e) {
+        loading.textContent = "Error: " + e.message;
       }
-      if(isListening){try{recognition.stop();}catch(_){}isListening=false;micBtn.classList.remove("listening");setMode("idle","Connected • Ready");return;}
-      try{recognition.start();isListening=true;micBtn.classList.add("listening");setMode("listening","Listening...");}catch(_){}
     }
 
-    sendBtn.addEventListener("click",sendMsg);
-    statusBtn.addEventListener("click",checkStatus);
-    micBtn.addEventListener("click",toggleVoice);
-    input.addEventListener("keydown",(e)=>{if(e.key==="Enter")sendMsg();});
+    async function checkStatus() {
+      const loading = addMsg("Checking latest APK build...", "bot");
+      try {
+        const res = await fetch("/status");
+        const data = await res.json();
+        const msg = "Status: " + data.status + " | Result: " + data.conclusion + (data.html_url ? "\\n" + data.html_url : "");
+        loading.textContent = msg;
+        speak("Build status is " + data.status + ", result is " + data.conclusion);
+      } catch (e) {
+        loading.textContent = "Status error: " + e.message;
+      }
+    }
+
+    let recognition;
+    let isListening = false;
+    function toggleVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { addMsg("Google Chrome use pannunga boss!", "bot"); return; }
+      if (!recognition) {
+        recognition = new SR();
+        recognition.lang = "en-IN";
+        recognition.onresult = (e) => { input.value = e.results[0][0].transcript; sendMsg(); };
+        recognition.onend = () => { isListening = false; micBtn.classList.remove("listening"); };
+        recognition.onerror = () => { isListening = false; micBtn.classList.remove("listening"); };
+      }
+      if (isListening) {
+        try { recognition.stop(); } catch (_) {}
+        isListening = false;
+        micBtn.classList.remove("listening");
+        return;
+      }
+      try {
+        recognition.start();
+        isListening = true;
+        micBtn.classList.add("listening");
+      } catch (_) {}
+    }
+
+    sendBtn.addEventListener("click", sendMsg);
+    statusBtn.addEventListener("click", checkStatus);
+    micBtn.addEventListener("click", toggleVoice);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
   </script>
 </body>
 </html>`;
