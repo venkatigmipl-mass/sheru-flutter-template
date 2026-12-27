@@ -35,6 +35,29 @@ export default {
       });
     }
 
+    // 0.5. Serve Sheru Bhai Intro Audio via Worker
+    if (url.pathname === "/intro") {
+      const audioRes = await fetch(
+        `https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/main/intro.mp3`,
+        {
+          headers: {
+            Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+            "User-Agent": "sheru-bhai-brain",
+          },
+        }
+      );
+      if (!audioRes.ok) {
+        return new Response("Audio not found", { status: audioRes.status });
+      }
+      return new Response(audioRes.body, {
+        headers: {
+          ...cors,
+          "Content-Type": "audio/mpeg",
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
+    }
+
     // 1. Check latest APK build status from GitHub Actions
     if (url.pathname === "/status") {
       const ghRes = await fetch(
@@ -162,8 +185,6 @@ export default {
     }
 
     // 3. Sheru Bhai Lion Boss Live Video-Call UI
-    const lionImgUrl = "/lion";
-
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -173,13 +194,15 @@ export default {
   <style>
     *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
     body{background:radial-gradient(circle at 50% 35%,#1f190c 0%,#090b10 70%);color:#f8fafc;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-    header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10}
+    header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10;gap:8px}
     .brand{display:flex;align-items:center;gap:8px}
     .dot{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444;animation:blink 1.4s infinite}
     @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
     .brand h1{font-size:16px;font-weight:700;color:#facc15;letter-spacing:.4px}
     .brand span{font-size:11px;color:#94a3b8}
-    #statusBtn{background:rgba(30,41,59,.85);color:#e2e8f0;border:1px solid #334155;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+    .hdr-btns{display:flex;gap:6px}
+    .hdr-btn{background:rgba(30,41,59,.85);color:#e2e8f0;border:1px solid #334155;padding:7px 11px;border-radius:999px;font-size:12px;cursor:pointer}
+    #introBtn{color:#facc15;border-color:rgba(250,204,21,.5)}
     #stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 20px}
     .avatar-wrap{width:min(76vw,310px);aspect-ratio:3/4;border-radius:28px;padding:4px;background:linear-gradient(135deg,#facc15,#a16207,#1e293b);box-shadow:0 20px 60px rgba(0,0,0,.75);overflow:hidden;transition:transform .25s,box-shadow .25s}
     .avatar-wrap.idle img{animation:breathe 4s ease-in-out infinite}
@@ -212,11 +235,14 @@ export default {
       <div class="dot"></div>
       <div><h1>SHERU BHAI LIVE</h1><span>Lion Boss AI</span></div>
     </div>
-    <button id="statusBtn" type="button">APK Status</button>
+    <div class="hdr-btns">
+      <button id="introBtn" class="hdr-btn" type="button">▶ Intro</button>
+      <button id="statusBtn" class="hdr-btn" type="button">APK Status</button>
+    </div>
   </header>
   <main id="stage">
     <div id="avatarWrap" class="avatar-wrap idle">
-      <img src="${lionImgUrl}" alt="Sheru Bhai Lion Boss" />
+      <img src="/lion" alt="Sheru Bhai Lion Boss" />
     </div>
     <div id="waves"><i></i><i></i><i></i><i></i><i></i></div>
     <div id="subtitle">Vanakkam boss! Mic press panni pesunga, illana type pannunga.</div>
@@ -236,20 +262,43 @@ export default {
     const micBtn=document.getElementById("micBtn");
     const sendBtn=document.getElementById("sendBtn");
     const statusBtn=document.getElementById("statusBtn");
+    const introBtn=document.getElementById("introBtn");
 
     function setMode(m,l){avatarWrap.className="avatar-wrap "+m;waves.className=m==="speaking"?"active":"";stateLabel.textContent=l;}
+
+    const introAudio=new Audio("/intro");
+    introAudio.onplay=()=>setMode("speaking","Sheru Bhai speaking...");
+    introAudio.onended=()=>setMode("idle","Connected • Ready");
+    introAudio.onerror=()=>{subtitle.textContent="intro.mp3 GitHub-la upload pannunga boss!";setMode("idle","Audio missing");};
+    introBtn.addEventListener("click",()=>{
+      try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(_){}
+      subtitle.textContent="20,000 sambalam vangitu nimmathiya thoonguravanum irukkan... aana 20 latcham sambathichum thookam illama thavikkiravanum irukkan.";
+      introAudio.currentTime=0;
+      introAudio.play().catch(()=>{});
+    });
+
     function speak(text){
       try{
         if(!("speechSynthesis" in window))return;
         window.speechSynthesis.cancel();
         const u=new SpeechSynthesisUtterance(text);
-        u.lang="en-IN";u.rate=0.96;u.pitch=0.85;
+        const voices=window.speechSynthesis.getVoices();
+        const maleVoice=
+          voices.find(v=>/en-IN/i.test(v.lang)&&/male|rishi|prabhat|madhur|david|daniel/i.test(v.name))||
+          voices.find(v=>/male|david|mark|daniel|george|rishi/i.test(v.name))||
+          voices.find(v=>/en-IN/i.test(v.lang))||
+          voices[0];
+        if(maleVoice)u.voice=maleVoice;
+        u.lang="en-IN";
+        u.rate=0.88;
+        u.pitch=0.55;
         u.onstart=()=>setMode("speaking","Sheru Bhai speaking...");
         u.onend=()=>setMode("idle","Connected • Ready");
         u.onerror=()=>setMode("idle","Connected • Ready");
         window.speechSynthesis.speak(u);
       }catch(_){setMode("idle","Connected • Ready");}
     }
+
     async function sendMsg(){
       const text=input.value.trim();if(!text)return;
       input.value="";subtitle.textContent="Thinking...";setMode("idle","Thinking...");
@@ -260,6 +309,7 @@ export default {
         subtitle.textContent=reply;speak(reply);
       }catch(e){subtitle.textContent="Error: "+e.message;setMode("idle","Connection error");}
     }
+
     async function checkStatus(){
       subtitle.textContent="Checking latest APK build...";
       try{
@@ -268,6 +318,7 @@ export default {
         subtitle.textContent=msg;speak(msg);
       }catch(e){subtitle.textContent="Status error: "+e.message;}
     }
+
     let recognition,isListening=false;
     function toggleVoice(){
       const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -281,6 +332,7 @@ export default {
       if(isListening){try{recognition.stop();}catch(_){}isListening=false;micBtn.classList.remove("listening");setMode("idle","Connected • Ready");return;}
       try{recognition.start();isListening=true;micBtn.classList.add("listening");setMode("listening","Listening...");}catch(_){}
     }
+
     sendBtn.addEventListener("click",sendMsg);
     statusBtn.addEventListener("click",checkStatus);
     micBtn.addEventListener("click",toggleVoice);
