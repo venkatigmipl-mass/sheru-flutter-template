@@ -12,6 +12,29 @@ export default {
 
     const url = new URL(request.url);
 
+    // 0. Serve Lion Boss image directly via Worker
+    if (url.pathname === "/lion") {
+      const imgRes = await fetch(
+        `https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/main/lion.jpg.png`,
+        {
+          headers: {
+            Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+            "User-Agent": "sheru-bhai-brain",
+          },
+        }
+      );
+      if (!imgRes.ok) {
+        return new Response("Image not found", { status: imgRes.status });
+      }
+      return new Response(imgRes.body, {
+        headers: {
+          ...cors,
+          "Content-Type": imgRes.headers.get("Content-Type") || "image/png",
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
+    }
+
     // 1. Check latest APK build status from GitHub Actions
     if (url.pathname === "/status") {
       const ghRes = await fetch(
@@ -139,7 +162,7 @@ export default {
     }
 
     // 3. Sheru Bhai Lion Boss Live Video-Call UI
-    const lionImgUrl = `https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/main/lion.jpg.png`;
+    const lionImgUrl = "/lion";
 
     const html = `<!DOCTYPE html>
 <html lang="en">
