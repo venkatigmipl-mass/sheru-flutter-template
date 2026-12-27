@@ -1,4 +1,4 @@
-name: Build Flutter APK
+name: Render Boss Cat 20s Demo
 
 on:
   push:
@@ -6,37 +6,30 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  render:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          distribution: 'zulu'
-          java-version: '17'
+          python-version: '3.11'
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.24.0'
-          channel: 'stable'
-
-      - name: Create project files if missing
+      - name: Install system dependencies for Manim
         run: |
-          if [ ! -f "pubspec.yaml" ]; then
-            flutter create . --org com.vstudioapps --project-name sheru_app
-          fi
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config python3-dev
 
-      - name: Get packages & Build APK
-        run: |
-          flutter pub get
-          flutter build apk --release
+      - name: Install Manim
+        run: pip install manim
 
-      - name: Upload APK
+      - name: Render 20s Demo MP4
+        run: manim -qh --format=mp4 boss_cat_demo_20s.py BossCatDemo20s
+
+      - name: Upload Video
         uses: actions/upload-artifact@v4
         with:
-          name: sheru-generated-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: boss-cat-demo-20s
+          path: media/videos/boss_cat_demo_20s/**/*.mp4
