@@ -45,7 +45,7 @@ export default {
       }
     }
 
-    // 2. Chat OR Build App (Dual Mode)
+    // 2. Chat OR Build App (Dual Mode - NO JSON Parse Error)
     if (request.method === "POST") {
       try {
         const { message } = await request.json();
@@ -60,14 +60,9 @@ export default {
         const isBuildRequest = /(build|create|make|ready pannu|app podu|generate).*?(app|game|calculator|tracker|tool)/i.test(message);
 
         const systemPrompt = isBuildRequest
-          ? `You are Sheru Bhai, a Tamil/Tanglish AI app builder.
-The user wants you to build a Flutter app.
-Respond STRICTLY in valid JSON format with NO markdown backticks:
-{
-  "reply": "Short confident Tanglish confirmation (1 sentence)",
-  "action": "build",
-  "main_dart": "Complete single-file Flutter Dart code (lib/main.dart) using Material 3 dark mode, clean UI, zero external packages needed besides flutter/material.dart"
-}`
+          ? `You are Sheru Bhai, a Tamil/Tanglish AI Flutter developer.
+Return ONLY the complete, runnable single-file Flutter Dart code for lib/main.dart using Material 3 dark mode and zero external packages besides flutter/material.dart.
+Do NOT use JSON. Wrap ONLY the Dart code inside \`\`\`dart and \`\`\` tags.`
           : `You are Sheru Bhai, a friendly, smart Tamil/Tanglish personal AI assistant. Reply concisely and naturally to whatever the user says in Tanglish.`;
 
         const geminiRes = await fetch(
@@ -100,8 +95,8 @@ Respond STRICTLY in valid JSON format with NO markdown backticks:
           );
         }
 
-        const cleanJson = rawText.replace(/```json|```/g, "").trim();
-        const parsed = JSON.parse(cleanJson);
+        const dartMatch = rawText.match(/```dart([\s\S]*?)```/i) || rawText.match(/```([\s\S]*?)```/);
+        const mainDart = (dartMatch ? dartMatch[1] : rawText).trim();
 
         const path = "lib/main.dart";
         const ghHeaders = {
@@ -121,7 +116,7 @@ Respond STRICTLY in valid JSON format with NO markdown backticks:
           sha = existing.sha;
         }
 
-        const contentBase64 = btoa(unescape(encodeURIComponent(parsed.main_dart)));
+        const contentBase64 = btoa(unescape(encodeURIComponent(mainDart)));
 
         const putRes = await fetch(
           `https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,
@@ -139,7 +134,7 @@ Respond STRICTLY in valid JSON format with NO markdown backticks:
         return new Response(
           JSON.stringify({
             reply: putRes.ok
-              ? `${parsed.reply} GitHub-la push panniten, APK build start aagiduchu!`
+              ? `Ready boss! ${message.slice(0, 40)}... code GitHub-la push panniten, APK build start aagiduchu!`
               : `GitHub push fail (HTTP ${putRes.status}) — token check pannunga.`,
             action: "build",
             github_ok: putRes.ok,
