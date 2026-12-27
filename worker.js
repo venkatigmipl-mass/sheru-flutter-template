@@ -11,20 +11,19 @@ export default {
     }
 
     const url = new URL(request.url);
+    const OWNER = "venkatigmipl-mass";
+    const REPO = "sheru-flutter-template";
 
     // 0. Serve Lion Boss image directly via Worker
     if (url.pathname === "/lion") {
       const imgRes = await fetch(
-        `https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/main/lion.jpg.png`,
+        `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/lion.jpg.png`,
         {
-          headers: {
-            Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-            "User-Agent": "sheru-bhai-brain",
-          },
+          headers: { "User-Agent": "sheru-bhai-brain" },
         }
       );
       if (!imgRes.ok) {
-        return new Response("Image not found", { status: imgRes.status });
+        return new Response(`Image not found (${imgRes.status})`, { status: imgRes.status });
       }
       return new Response(imgRes.body, {
         headers: {
@@ -35,19 +34,16 @@ export default {
       });
     }
 
-    // 0.5. Serve Sheru Bhai Intro Audio via Worker
+    // 0.5. Serve Sheru Bhai Intro Audio directly via Worker
     if (url.pathname === "/intro") {
       const audioRes = await fetch(
-        `https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/main/intro.mp3`,
+        `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/intro.mp3_.mp3`,
         {
-          headers: {
-            Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-            "User-Agent": "sheru-bhai-brain",
-          },
+          headers: { "User-Agent": "sheru-bhai-brain" },
         }
       );
       if (!audioRes.ok) {
-        return new Response("Audio not found", { status: audioRes.status });
+        return new Response(`Audio not found (${audioRes.status})`, { status: audioRes.status });
       }
       return new Response(audioRes.body, {
         headers: {
@@ -61,7 +57,7 @@ export default {
     // 1. Check latest APK build status from GitHub Actions
     if (url.pathname === "/status") {
       const ghRes = await fetch(
-        `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/actions/runs?per_page=1`,
+        `https://api.github.com/repos/${OWNER}/${REPO}/actions/runs?per_page=1`,
         {
           headers: {
             Authorization: `Bearer ${env.GITHUB_TOKEN}`,
@@ -143,7 +139,7 @@ export default {
 
         let sha;
         const getRes = await fetch(
-          `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`,
+          `https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,
           { headers: ghHeaders }
         );
         if (getRes.ok) {
@@ -154,7 +150,7 @@ export default {
         const contentBase64 = btoa(unescape(encodeURIComponent(parsed.main_dart)));
 
         const putRes = await fetch(
-          `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`,
+          `https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,
           {
             method: "PUT",
             headers: { ...ghHeaders, "Content-Type": "application/json" },
@@ -269,7 +265,7 @@ export default {
     const introAudio=new Audio("/intro");
     introAudio.onplay=()=>setMode("speaking","Sheru Bhai speaking...");
     introAudio.onended=()=>setMode("idle","Connected • Ready");
-    introAudio.onerror=()=>{subtitle.textContent="intro.mp3 GitHub-la upload pannunga boss!";setMode("idle","Audio missing");};
+    introAudio.onerror=()=>{subtitle.textContent="Audio play error! Page refresh pannunga boss.";setMode("idle","Audio missing");};
     introBtn.addEventListener("click",()=>{
       try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(_){}
       subtitle.textContent="20,000 sambalam vangitu nimmathiya thoonguravanum irukkan... aana 20 latcham sambathichum thookam illama thavikkiravanum irukkan.";
