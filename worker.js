@@ -43,7 +43,7 @@ export default {
 
         if (!env.GEMINI_API_KEY) {
           return new Response(
-            JSON.stringify({ reply: "Error: GEMINI_API_KEY Cloudflare-la set aagala!", action: "error" }),
+            JSON.stringify({ reply: "Error: GEMINI_API_KEY set aagala!", action: "error" }),
             { headers: { ...cors, "Content-Type": "application/json" } }
           );
         }
@@ -51,15 +51,8 @@ export default {
         const isBuildRequest = /(build|create|make|ready pannu|app podu|generate).*?(app|game|calculator|tracker|tool)/i.test(message);
 
         const systemPrompt = isBuildRequest
-          ? `You are Sheru Bhai, a stylish, calm Tamil/Tanglish lion boss AI app builder.
-The user wants you to build a Flutter app.
-Respond STRICTLY in valid JSON format with NO markdown backticks:
-{
-  "reply": "Short confident Tanglish boss confirmation (1 sentence)",
-  "action": "build",
-  "main_dart": "Complete single-file Flutter Dart code (lib/main.dart) using Material 3 dark mode, clean UI, zero external packages needed besides flutter/material.dart"
-}`
-          : `You are Sheru Bhai, the famous charismatic Lion Boss wearing a white suit and sunglasses. Speak calmly, confidently, and concisely in Tanglish (1-3 short sentences max, natural for voice).`;
+          ? `You are Sheru Bhai, a stylish Tamil/Tanglish lion boss AI app builder. Respond STRICTLY in valid JSON with NO markdown backticks: {"reply":"Short Tanglish confirmation","action":"build","main_dart":"Complete single-file Flutter Dart code (lib/main.dart) using Material 3 dark mode"}`
+          : `You are Sheru Bhai, the charismatic Lion Boss wearing a white suit and sunglasses. Reply calmly, confidently, and concisely in Tanglish (1-3 short sentences max, natural for voice).`;
 
         const geminiRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
@@ -104,12 +97,33 @@ Respond STRICTLY in valid JSON format with NO markdown backticks:
 
         let sha;
         const getRes = await fetch(
-          `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`, { headers: ghHeaders } ); if (getRes.ok) { const existing = await getRes.json(); sha = existing.sha; }  const contentBase64 = btoa(unescape(encodeURIComponent(parsed.main_dart)));  const putRes = await fetch( `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`,
+          `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`,
+          { headers: ghHeaders }
+        );
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        }
+
+        const contentBase64 = btoa(unescape(encodeURIComponent(parsed.main_dart)));
+
+        const putRes = await fetch(
+          `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`,
           {
             method: "PUT",
             headers: { ...ghHeaders, "Content-Type": "application/json" },
             body: JSON.stringify({
-              message: `Sheru Bhai auto-build: ${message.slice(0, 50)}`, content: contentBase64, ...(sha ? { sha } : {}), }), } );  return new Response( JSON.stringify({ reply: putRes.ok ? `${parsed.reply} GitHub-la push panniten, APK build start aagiduchu!`
+              message: `Sheru Bhai auto-build: ${message.slice(0, 50)}`,
+              content: contentBase64,
+              ...(sha ? { sha } : {}),
+            }),
+          }
+        );
+
+        return new Response(
+          JSON.stringify({
+            reply: putRes.ok
+              ? `${parsed.reply} GitHub-la push panniten, APK build start aagiduchu!`
               : `GitHub push fail (HTTP ${putRes.status}) — token/owner/repo check pannunga.`,
             action: "build",
             github_ok: putRes.ok,
@@ -134,102 +148,124 @@ Respond STRICTLY in valid JSON format with NO markdown backticks:
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sheru Bhai Live</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      background: radial-gradient(circle at 50% 35%, #1f190c 0%, #090b10 70%);
-      color: #f8fafc;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+    body{background:radial-gradient(circle at 50% 35%,#1f190c 0%,#090b10 70%);color:#f8fafc;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+    header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10}
+    .brand{display:flex;align-items:center;gap:8px}
+    .dot{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444;animation:blink 1.4s infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+    .brand h1{font-size:16px;font-weight:700;color:#facc15;letter-spacing:.4px}
+    .brand span{font-size:11px;color:#94a3b8}
+    #statusBtn{background:rgba(30,41,59,.85);color:#e2e8f0;border:1px solid #334155;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+    #stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 20px}
+    .avatar-wrap{width:min(76vw,310px);aspect-ratio:3/4;border-radius:28px;padding:4px;background:linear-gradient(135deg,#facc15,#a16207,#1e293b);box-shadow:0 20px 60px rgba(0,0,0,.75);overflow:hidden;transition:transform .25s,box-shadow .25s}
+    .avatar-wrap.idle img{animation:breathe 4s ease-in-out infinite}
+    .avatar-wrap.listening{box-shadow:0 0 45px rgba(239,68,68,.65);background:linear-gradient(135deg,#ef4444,#991b1b)}
+    .avatar-wrap.speaking{animation:speakPulse .45s ease-in-out infinite alternate;box-shadow:0 0 55px rgba(250,204,21,.75)}
+    @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+    @keyframes speakPulse{from{transform:scale(1)}to{transform:scale(1.035)}}
+    .avatar-wrap img{width:100%;height:100%;object-fit:cover;border-radius:24px;display:block;background:#111827}
+    #waves{display:flex;gap:5px;height:24px;align-items:center;margin-top:14px;opacity:0;transition:opacity .2s}
+    #waves.active{opacity:1}
+    #waves i{display:block;width:4px;height:8px;border-radius:4px;background:#facc15;animation:wave .5s ease-in-out infinite alternate}
+    #waves i:nth-child(2){animation-delay:.1s}
+    #waves i:nth-child(3){animation-delay:.2s}
+    #waves i:nth-child(4){animation-delay:.3s}
+    #waves i:nth-child(5){animation-delay:.15s}
+    @keyframes wave{from{height:6px}to{height:22px}}
+    #subtitle{margin-top:12px;max-width:92%;min-height:48px;background:rgba(15,23,42,.78);border:1px solid rgba(250,204,21,.25);padding:10px 16px;border-radius:16px;font-size:14px;line-height:1.45;text-align:center}
+    #stateLabel{margin-top:6px;font-size:11px;color:#94a3b8;letter-spacing:.5px;text-transform:uppercase}
+    #bar{padding:12px 14px 18px;display:flex;gap:10px;align-items:center;background:rgba(9,11,16,.9);border-top:1px solid #1e293b}
+    #input{flex:1;background:#111827;color:#fff;border:1px solid #334155;border-radius:24px;padding:12px 16px;font-size:14px;outline:none}
+    button.ctrl{width:48px;height:48px;border-radius:50%;border:none;font-size:20px;cursor:pointer;display:grid;place-items:center;flex-shrink:0}
+    #micBtn{background:#1e293b;color:#facc15;border:1px solid #facc15}
+    #micBtn.listening{background:#ef4444;color:#fff;border-color:#ef4444}
+    #sendBtn{background:#facc15;color:#0a0c10;font-weight:bold}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="dot"></div>
+      <div><h1>SHERU BHAI LIVE</h1><span>Lion Boss AI</span></div>
+    </div>
+    <button id="statusBtn" type="button">APK Status</button>
+  </header>
+  <main id="stage">
+    <div id="avatarWrap" class="avatar-wrap idle">
+      <img src="${lionImgUrl}" alt="Sheru Bhai Lion Boss" />
+    </div>
+    <div id="waves"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="subtitle">Vanakkam boss! Mic press panni pesunga, illana type pannunga.</div>
+    <div id="stateLabel">Connected • Ready</div>
+  </main>
+  <div id="bar">
+    <button id="micBtn" class="ctrl" type="button">🎙️</button>
+    <input id="input" type="text" placeholder="Talk to Sheru Bhai..." />
+    <button id="sendBtn" class="ctrl" type="button">➤</button>
+  </div>
+  <script>
+    const avatarWrap=document.getElementById("avatarWrap");
+    const waves=document.getElementById("waves");
+    const subtitle=document.getElementById("subtitle");
+    const stateLabel=document.getElementById("stateLabel");
+    const input=document.getElementById("input");
+    const micBtn=document.getElementById("micBtn");
+    const sendBtn=document.getElementById("sendBtn");
+    const statusBtn=document.getElementById("statusBtn");
+
+    function setMode(m,l){avatarWrap.className="avatar-wrap "+m;waves.className=m==="speaking"?"active":"";stateLabel.textContent=l;}
+    function speak(text){
+      try{
+        if(!("speechSynthesis" in window))return;
+        window.speechSynthesis.cancel();
+        const u=new SpeechSynthesisUtterance(text);
+        u.lang="en-IN";u.rate=0.96;u.pitch=0.85;
+        u.onstart=()=>setMode("speaking","Sheru Bhai speaking...");
+        u.onend=()=>setMode("idle","Connected • Ready");
+        u.onerror=()=>setMode("idle","Connected • Ready");
+        window.speechSynthesis.speak(u);
+      }catch(_){setMode("idle","Connected • Ready");}
     }
-    header {
-      padding: 14px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 10;
+    async function sendMsg(){
+      const text=input.value.trim();if(!text)return;
+      input.value="";subtitle.textContent="Thinking...";setMode("idle","Thinking...");
+      try{
+        const res=await fetch("/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})});
+        const data=await res.json();
+        const reply=data.reply||"No reply.";
+        subtitle.textContent=reply;speak(reply);
+      }catch(e){subtitle.textContent="Error: "+e.message;setMode("idle","Connection error");}
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: blink 1.4s infinite; }
-    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-    .brand h1 { font-size: 16px; font-weight: 700; color: #facc15; letter-spacing: 0.4px; }
-    .brand span { font-size: 11px; color: #94a3b8; }
-    #statusBtn {
-      background: rgba(30, 41, 59, 0.85);
-      color: #e2e8f0;
-      border: 1px solid #334155;
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      cursor: pointer;
+    async function checkStatus(){
+      subtitle.textContent="Checking latest APK build...";
+      try{
+        const res=await fetch("/status");const data=await res.json();
+        const msg="APK Build: "+data.status+" | Result: "+data.conclusion;
+        subtitle.textContent=msg;speak(msg);
+      }catch(e){subtitle.textContent="Status error: "+e.message;}
     }
-    #stage {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      padding: 12px 20px;
+    let recognition,isListening=false;
+    function toggleVoice(){
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!SR){subtitle.textContent="Voice-kku Google Chrome use pannunga boss!";return;}
+      if(!recognition){
+        recognition=new SR();recognition.lang="en-IN";
+        recognition.onresult=(e)=>{input.value=e.results[0][0].transcript;sendMsg();};
+        recognition.onend=()=>{isListening=false;micBtn.classList.remove("listening");if(stateLabel.textContent==="Listening...")setMode("idle","Connected • Ready");};
+        recognition.onerror=()=>{isListening=false;micBtn.classList.remove("listening");setMode("idle","Connected • Ready");};
+      }
+      if(isListening){try{recognition.stop();}catch(_){}isListening=false;micBtn.classList.remove("listening");setMode("idle","Connected • Ready");return;}
+      try{recognition.start();isListening=true;micBtn.classList.add("listening");setMode("listening","Listening...");}catch(_){}
     }
-    .avatar-wrap {
-      width: min(76vw, 310px);
-      aspect-ratio: 3 / 4;
-      border-radius: 28px;
-      padding: 4px;
-      background: linear-gradient(135deg, #facc15, #a16207, #1e293b);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-    .avatar-wrap.idle img { animation: breathe 4s ease-in-out infinite; }
-    .avatar-wrap.listening {
-      box-shadow: 0 0 45px rgba(239, 68, 68, 0.65);
-      background: linear-gradient(135deg, #ef4444, #991b1b);
-    }
-    .avatar-wrap.speaking {
-      animation: speakPulse 0.45s ease-in-out infinite alternate;
-      box-shadow: 0 0 55px rgba(250, 204, 21, 0.75);
-    }
-    @keyframes breathe {
-      0%,100% { transform: scale(1); }
-      50% { transform: scale(1.03); }
-    }
-    @keyframes speakPulse {
-      from { transform: scale(1); }
-      to { transform: scale(1.035); }
-    }
-    .avatar-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 24px;
-      display: block;
-      background: #111827;
-    }
-    #waves {
-      display: flex;
-      gap: 5px;
-      height: 24px;
-      align-items: center;
-      margin-top: 14px;
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-    #waves.active { opacity: 1; }
-    #waves i {
-      display: block;
-      width: 4px;
-      height: 8px;
-      border-radius: 4px;
-      background: #facc15;
-      animation: wave 0.5s ease-in-out infinite alternate;
-    }
-    #waves i:nth-child(2) { animation-delay: 0.1s; }
-    #waves i:nth-child(3) { animation-delay: 0.2s; }
-    #waves i:nth-child(4) { animation-delay: 0.3s; }
-    #waves i:nth-child(5) { animation-delay: 0.15s; }
-    @keyframes wave {
-      from { height: 6px; }
+    sendBtn.addEventListener("click",sendMsg);
+    statusBtn.addEventListener("click",checkStatus);
+    micBtn.addEventListener("click",toggleVoice);
+    input.addEventListener("keydown",(e)=>{if(e.key==="Enter")sendMsg();});
+  </script>
+</body>
+</html>`;
+
+    return new Response(html, { headers: { ...cors, "Content-Type": "text/html; charset=utf-8" } });
+  },
+};
