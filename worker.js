@@ -62,7 +62,7 @@ Respond STRICTLY in valid JSON format with NO markdown backticks:
           : `You are Sheru Bhai, a friendly, smart Tamil/Tanglish personal AI assistant. Reply concisely and naturally to whatever the user says in Tanglish.`;
 
         const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -74,7 +74,6 @@ Respond STRICTLY in valid JSON format with NO markdown backticks:
 
         const geminiData = await geminiRes.json();
 
-        // Show exact Gemini API error if it fails
         if (!geminiRes.ok || geminiData?.error) {
           const errMsg = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
           return new Response(
